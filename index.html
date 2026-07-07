@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI商品智能定价与库存优化系统</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <i class="fas fa-robot"></i>
+                <div>
+                    <h1>AI商品智能定价与库存优化系统</h1>
+                    <p>Project 04 - 扣子云端API对接</p>
+                </div>
+            </div>
+            <div class="header-info">
+                <span><i class="fas fa-chart-line"></i> 实时数据监控</span>
+                <span id="current-time"><i class="fas fa-clock"></i></span>
+            </div>
+        </header>
+
+        <nav class="sidebar">
+            <div class="sidebar-inner">
+                <div class="nav-logo">
+                    <i class="fas fa-robot"></i>
+                    <span>智能定价系统</span>
+                </div>
+                <div class="nav-section">
+                    <h3>核心功能模块</h3>
+                    <ul>
+                        <li><a href="#data-management" class="nav-link active" data-target="data-management"><i class="fas fa-upload"></i> 数据导入</a></li>
+                        <li><a href="#pricing-engine" class="nav-link" data-target="pricing-engine"><i class="fas fa-chart-line"></i> 价格预测</a></li>
+                        <li><a href="#inventory-management" class="nav-link" data-target="inventory-management"><i class="fas fa-boxes"></i> 库存分析</a></li>
+                        <li><a href="#effect-analysis" class="nav-link" data-target="effect-analysis"><i class="fas fa-chart-pie"></i> 效果报表</a></li>
+                    </ul>
+                </div>
+                <div class="nav-section">
+                    <h3>系统配置</h3>
+                    <ul>
+                        <li><a href="#api-config" class="nav-link" data-target="api-config"><i class="fas fa-cog"></i> API配置</a></li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <div id="api-config" class="module">
+                <h2><i class="fas fa-cog"></i> 扣子API配置</h2>
+                <div class="form-container">
+                    <h4>接口参数设置</h4>
+                    <div class="form-group">
+                        <label>API地址 (API URL)</label>
+                        <input type="text" id="api-token" placeholder="https://thrz254gpv.coze.site/run" value="https://thrz254gpv.coze.site/run">
+                    </div>
+                    <div class="form-group">
+                        <label>API密钥 (API Key)</label>
+                        <input type="text" id="api-bot-id" placeholder="pat_xxxxxxxxxxxx" value="pat_wYAyz2GuqqYxti713I2PH9NDi6G7NYll1Bsmje13BPo3UiTaiMQmhhjynrajek1Q">
+                    </div>
+                    <div class="form-group">
+                        <label>用户ID (User ID)</label>
+                        <input type="text" id="api-user-id" placeholder="test_user_001" value="test_user_001">
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-primary" onclick="saveConfig()">保存配置</button>
+                        <button class="btn btn-secondary" onclick="testAPIConnection()">测试连接</button>
+                    </div>
+                    <div id="config-status" class="status-message"></div>
+                    <div style="margin-top: 16px; padding: 12px; background: rgba(106, 137, 204, 0.06); border-radius: 8px; font-size: 13px; color: #6B7A8F;">
+                        <strong>当前默认配置：</strong><br>
+                        - API地址: https://thrz254gpv.coze.site/run<br>
+                        - API密钥已预填<br>
+                        <br>
+                        <strong>配置说明：</strong><br>
+                        1. 请确认API密钥是否有效<br>
+                        2. 点击"测试连接"验证API是否正常<br>
+                        3. 如果返回403错误，请重新获取API密钥
+                    </div>
+                </div>
+            </div>
+
+            <div id="data-management" class="module active">
+                <h2><i class="fas fa-upload"></i> 商品数据导入</h2>
+                
+                <div class="stats-row" id="dashboard-stats">
+                    <div class="stat-card">
+                        <i class="fas fa-box"></i>
+                        <div>
+                            <p id="stat-total-products">--</p>
+                            <span>总商品数</span>
+                        </div>
+                        <span class="trend-arrow">↑</span>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-warehouse"></i>
+                        <div>
+                            <p id="stat-total-stock">--</p>
+                            <span>总库存</span>
+                        </div>
+                        <span class="trend-arrow">↑</span>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <div>
+                            <p id="stat-shortage">--</p>
+                            <span>缺货预警</span>
+                        </div>
+                        <span class="trend-arrow">↓</span>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-trending-down"></i>
+                        <div>
+                            <p id="stat-overstock">--</p>
+                            <span>滞销预警</span>
+                        </div>
+                        <span class="trend-arrow">↓</span>
+                    </div>
+                </div>
+
+                <div class="form-container">
+                    <h4>上传商品Excel表格</h4>
+                    <div class="form-group">
+                        <label>选择Excel文件</label>
+                        <input type="file" id="import-file" accept=".xlsx, .xls" onchange="handleFileSelect(event)">
+                        <p style="color: #6B7A8F; font-size: 13px; margin-top: 8px;">支持 .xlsx 和 .xls 格式，包含商品ID、名称、分类、成本价、售价、销量、库存等字段</p>
+                    </div>
+                    <div id="file-info" style="display: none; margin-bottom: 16px; padding: 12px; background: rgba(106, 137, 204, 0.06); border: 1px solid rgba(106, 137, 204, 0.12); border-radius: 12px;">
+                <strong style="color:#6A89CC;"><i class="fas fa-file-excel"></i> 文件名:</strong> <span id="file-name" style="color:#1A2634;"></span>
+                <br>
+                <strong style="color:#6A89CC;"><i class="fas fa-hdd"></i> 大小:</strong> <span id="file-size" style="color:#1A2634;"></span>
+            </div>
+                    <div id="preview-container" style="display: none; margin-bottom: 16px;">
+                        <h5 style="margin-bottom: 12px; color:#6A89CC;"><i class="fas fa-eye"></i> 数据预览（前5行）</h5>
+                        <div id="data-preview"></div>
+                    </div>
+                    <button class="btn btn-primary" onclick="uploadAndPredict()" id="upload-btn" disabled>上传并预测</button>
+                    <div id="upload-status" class="status-message"></div>
+                </div>
+                
+                <div id="history-section" class="history-section" style="display: none;">
+                    <div class="history-header">
+                        <h4><i class="fas fa-history"></i> 📋 导入历史</h4>
+                        <button class="btn btn-secondary btn-sm" onclick="clearAllHistory()" id="clear-history-btn">清空全部历史</button>
+                    </div>
+                    <div id="history-list" class="history-list"></div>
+                </div>
+            </div>
+
+            <div id="pricing-engine" class="module">
+                <h2><i class="fas fa-chart-line"></i> AI价格预测</h2>
+                <div class="form-container">
+                    <h4>预测参数</h4>
+                    <div class="form-group">
+                        <label>选择商品</label>
+                        <select id="predict-product">
+                            <option value="">请先上传数据</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>预测周期</label>
+                        <select id="predict-period">
+                            <option value="7">7天</option>
+                            <option value="14">14天</option>
+                            <option value="30">30天</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="callPricePredictAPI()">调用价格预测API</button>
+                </div>
+                
+                <div id="competitor-alert" class="competitor-alert" style="display: none;">
+                    📢 <strong>竞品动态：</strong><span id="competitor-text"></span>
+                </div>
+                
+                <div id="price-result" class="chart-container" style="display: none;">
+                    <h4><i class="fas fa-line-chart"></i> 价格趋势预测</h4>
+                    <div id="price-chart" class="chart"></div>
+                    <div class="chart-summary">
+                        <div class="summary-item">
+                            <span>最优售价区间</span>
+                            <span class="value" id="price-range">--</span>
+                        </div>
+                        <div class="summary-item">
+                            <span>预计销量</span>
+                            <span class="value" id="predicted-sales">--</span>
+                        </div>
+                        <div class="summary-item">
+                            <span>预计利润</span>
+                            <span class="value" id="predicted-profit">--</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="price-suggestions" class="table-container" style="display: none;">
+                    <h4><i class="fas fa-list-alt"></i> 定价建议列表</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>商品名称</th>
+                                <th>当前售价</th>
+                                <th>建议售价</th>
+                                <th>调整幅度</th>
+                                <th>预计销量变化</th>
+                                <th>建议策略</th>
+                                <th>🎉 推荐促销方案</th>
+                            </tr>
+                        </thead>
+                        <tbody id="suggestion-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="inventory-management" class="module">
+                <h2><i class="fas fa-boxes"></i> 智能库存分析</h2>
+                <div class="form-container">
+                    <button class="btn btn-primary" onclick="callInventoryAPI()">调用库存分析API</button>
+                </div>
+                <div class="stats-row" id="inventory-stats" style="display: none;">
+                    <div class="stat-card">
+                        <i class="fas fa-warehouse"></i>
+                        <div>
+                            <p id="total-inventory">--</p>
+                            <span>总库存</span>
+                        </div>
+                        <span class="trend-arrow">↑</span>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <div>
+                            <p id="low-inventory">--</p>
+                            <span>库存不足</span>
+                        </div>
+                        <span class="trend-arrow">↓</span>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-trending-down"></i>
+                        <div>
+                            <p id="overstock-inventory">--</p>
+                            <span>积压库存</span>
+                        </div>
+                        <span class="trend-arrow">↓</span>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-chart-bar"></i>
+                        <div>
+                            <p id="inventory-turnover">--</p>
+                            <span>周转率</span>
+                        </div>
+                        <span class="trend-arrow">↑</span>
+                    </div>
+                </div>
+                <div id="inventory-result" class="chart-container" style="display: none;">
+                    <h4><i class="fas fa-chart-bar"></i> 库存状态分析</h4>
+                    <div id="inventory-chart" class="chart"></div>
+                </div>
+                <div id="purchase-suggestions" class="table-container" style="display: none;">
+                    <h4><i class="fas fa-shopping-cart"></i> 采购建议</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>商品名称</th>
+                                <th>当前库存</th>
+                                <th>建议采购量</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="purchase-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="effect-analysis" class="module">
+                <h2><i class="fas fa-chart-pie"></i> 效果分析报表</h2>
+                <div class="form-container">
+                    <button class="btn btn-primary" onclick="callAnalysisAPI()">调用分析报表API</button>
+                </div>
+                <div class="stats-row" id="analysis-stats" style="display: none;">
+                    <div class="stat-card">
+                        <i class="fas fa-dollar-sign"></i>
+                        <div>
+                            <p id="gross-profit">--</p>
+                            <span>商品毛利</span>
+                        </div>
+                        <span class="trend-arrow">↑</span>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-coins"></i>
+                        <div>
+                            <p id="net-profit">--</p>
+                            <span>净利润</span>
+                        </div>
+                        <span class="trend-arrow">↑</span>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-percentage"></i>
+                        <div>
+                            <p id="profit-rate">--</p>
+                            <span>利润率</span>
+                        </div>
+                        <span class="trend-arrow">↑</span>
+                    </div>
+                </div>
+                <div id="analysis-result" class="chart-container" style="display: none;">
+                    <h4><i class="fas fa-chart-line"></i> 利润趋势分析</h4>
+                    <div id="profit-chart" class="chart"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="modal-overlay" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fas fa-info-circle"></i> 商品详情</h3>
+                <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="modal-content"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+</body>
+</html>
